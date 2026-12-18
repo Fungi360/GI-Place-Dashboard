@@ -204,7 +204,7 @@
 
   function serverUnreachable(err) {
     if (err && err.name === "AbortError") throw err;
-    throw new Error("The dashboard server is not reachable. Is start.sh running?");
+    throw new Error("The dashboard server is not reachable. Check your connection and try again in a moment.");
   }
 
   function loadBoundary() {

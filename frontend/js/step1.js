@@ -311,6 +311,13 @@
       .catch(G.serverUnreachable)
       .then(G.readJson)
       .then(function (info) {
+        // The server's limits (they can be changed by environment variable) replace the built-in ones.
+        window.PLACE_CRITERIA.STEP1.forEach(function (f) {
+          var s = info.settings && info.settings[KEYS[f.key]];
+          if (s && typeof s.max === "number") f.max = s.max;
+        });
+        var limit = document.getElementById("s1-buffer-max");
+        if (limit) limit.textContent = window.PLACE_CRITERIA.STEP1[0].max.toLocaleString("en-US");
         var byId = {};
         info.layers.forEach(function (l) { byId[l.id] = l; });
         el.defs.innerHTML = LIST_ORDER.filter(function (id) { return byId[id]; }).map(function (id) {

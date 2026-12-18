@@ -11,7 +11,7 @@ the requesting session. Step 2 may only build on Step 1 run ids issued to the sa
 Limits bound *concurrency*, not measured memory: at most HEAVY_RUNNING Step 1/Step 2 calculations at a time with at
 most HEAVY_WAITING queued, and at most OVERLAY_RUNNING layer overlays at a time with at most OVERLAY_WAITING queued.
 Beyond that, requests are refused with Busy. Per-request size limits (selection size, NAIP area) still apply.
-Memory per calculation has not been measured yet.
+For measured memory per calculation see README, Hosting.
 
 Sessions idle for SESSION_TTL_S with no running or queued work are dropped. Sessions with running or queued work are
 never dropped; if MAX_SESSIONS is reached and no idle session can be removed, new sessions are refused (Busy).

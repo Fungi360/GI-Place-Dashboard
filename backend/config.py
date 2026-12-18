@@ -33,6 +33,11 @@ def boundary_path() -> Path:
     return INPUT_DIR / BOUNDARY_FILE
 
 
+# Largest riparian or drainage buffer accepted, in feet: a processing limit, not a documented value. Peak memory grows
+# with the buffer (measured for the largest selections: 2.3 GiB at 500 ft, 4.0 at 1,000, 4.7 at 5,280).
+MAX_BUFFER_FT = float(os.environ.get("GI_PLACE_MAX_BUFFER_FT", "500"))
+
+
 # Where new Step 1 results are written (clipped GeoTIFFs + summary.json per run). Kept outside the
 # data project's Inputs and Outputs, which are never modified. Set GI_PLACE_RESULTS_DIR="" to disable.
 _results = os.environ.get("GI_PLACE_RESULTS_DIR", str(APP_DIR / "results"))

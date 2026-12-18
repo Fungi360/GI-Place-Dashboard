@@ -74,7 +74,7 @@ OPTIONAL_FILES = {"fema": "fema_floodplains.shp"}
 
 # Settings: documented defaults (criteria document = notebook). Upper limits on the buffers are a
 # processing limit of this prototype (the context read grows with the buffer), not documented values.
-MAX_BUFFER_FT = 5280.0
+MAX_BUFFER_FT = config.MAX_BUFFER_FT
 SETTINGS = {
     "riparian_buffer_ft": {"label": "Riparian buffer", "default": 100.0, "max": MAX_BUFFER_FT, "unit": "ft",
                            "notebook": "RIPARIAN_BUFFER_FT"},

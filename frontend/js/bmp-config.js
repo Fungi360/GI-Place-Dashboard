@@ -552,7 +552,8 @@
       "<p>Feasibility uses the residual pervious areas for every BMP except the at-source ones (green roof, rainwater " +
       "harvesting, pervious pavement), which do not need existing conditions. Site BMPs also use the riparian areas for " +
       "their riparian setback. Changing these settings makes earlier feasibility results outdated.</p>" +
-      "<p>Buffers are in feet; thresholds count only cells strictly above the value. Buffers are limited to 5,280 ft " +
+      "<p>Buffers are in feet; thresholds count only cells strictly above the value. Buffers are limited to " +
+      '<span id="s1-buffer-max">' + C.STEP1[0].max.toLocaleString("en-US") + "</span> ft " +
       "(processing limit of this prototype) and canopy to 100%. Defaults are the values in the Step 1 notebook.</p></div>" +
       '<div class="s1-grid" role="group" aria-labelledby="s1-title">' + C.STEP1.map(function (f) {
         var id = "s1:" + f.key, val = state.step1[f.key];

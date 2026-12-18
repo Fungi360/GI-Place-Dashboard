@@ -17,19 +17,21 @@ from starlette.staticfiles import StaticFiles
 from . import config
 from .gis import DataError, SelectionError, load_boundary, parse_rectangle, selection_area
 from .layers import LAYERS, layer_overlay, list_layers
-from . import runs, step1, step2
+from . import inputs, runs, step1, step2
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     [gi_place] %(message)s")
 log = logging.getLogger("gi_place")
 
 
 async def health(request):
-    """Status only: no server paths."""
+    """200 when every input that Steps 1 and 2 need is present, else 503. File names only: no server paths."""
+    missing = inputs.missing_required()
     return JSONResponse({
-        "status": "ok",
+        "status": "unavailable" if missing else "ok",
         "input_dir_found": config.INPUT_DIR.is_dir(),
         "boundary_found": config.boundary_path().is_file(),
-    })
+        "missing_inputs": missing,
+    }, status_code=503 if missing else 200)
 
 
 async def boundary(request):

@@ -1,0 +1,5 @@
+# Data image: only the input files the app reads. Build from a folder made by scripts/stage_inputs.py
+# (it copies this file there as "Dockerfile"). Tag it with the data's date, not "latest".
+FROM scratch
+COPY Inputs/ /data/Inputs/
+COPY manifest.json /data/manifest.json

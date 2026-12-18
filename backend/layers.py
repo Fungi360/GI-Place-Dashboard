@@ -43,6 +43,7 @@ MAX_OUTPUT_PX = 1600            # longest side of a raster overlay image
 MAX_GEOJSON_FEATURES = 5000     # above this, vectors become a rasterized coverage overview
 MAX_GEOJSON_VERTICES = 250_000  # ... or above this many vertices after display simplification
 DISPLAY_TOLERANCE_PX = 4000     # vector display simplification: AOI extent / this (never coarser on screen)
+STATS_ROWS = 512                # rows read at a time for overlay statistics (bounds memory)
 MAX_SOURCE_PIXELS = 192_000_000 # cap on source samples read for one overlay (NAIP: ~5 x 5 miles)
 
 # From the notebook's PLACE_MAP_LAYERS (entries whose files exist in Inputs are offered).
@@ -176,22 +177,28 @@ def _src_window(ds, aoi):
 
 
 def _native_stats(ds, aoi):
-    """Statistics from native-resolution cells whose centres fall inside the AOI."""
+    """Statistics from native-resolution cells whose centres fall inside the AOI. Read in strips, so that only the
+    values inside the AOI are held in memory, not the whole window with its masks."""
     try:
         win = _src_window(ds, aoi)
     except rasterio.errors.WindowError:
         return None, 0, 0
-    data = ds.read(1, window=win, masked=True)
-    tr = ds.window_transform(win)
-    inside = ~geometry_mask([mapping(aoi.geom_src)], out_shape=data.shape, transform=tr)
-    total = int(inside.sum())
-    vals = data.data[inside & ~np.ma.getmaskarray(data)]
-    vals = vals[np.isfinite(vals)]
+    shape, total, parts = mapping(aoi.geom_src), 0, []
+    top, height = int(win.row_off), int(win.height)
+    for row in range(top, top + height, STATS_ROWS):
+        strip = Window(win.col_off, row, win.width, min(STATS_ROWS, top + height - row))
+        data = ds.read(1, window=strip, masked=True)
+        inside = ~geometry_mask([shape], out_shape=data.shape, transform=ds.window_transform(strip))
+        total += int(inside.sum())
+        part = data.data[inside & ~np.ma.getmaskarray(data)]
+        parts.append(part[np.isfinite(part)])
+    vals = np.concatenate(parts) if parts else np.empty(0)
+    del parts
     if vals.size == 0:
         return None, 0, total
-    p2, p50, p98 = np.percentile(vals, [2, 50, 98])
-    stats = {"min": float(vals.min()), "p2": float(p2), "median": float(p50), "p98": float(p98),
-             "max": float(vals.max()), "mean": float(vals.mean())}
+    stats = {"min": float(vals.min()), "max": float(vals.max()), "mean": float(vals.mean())}
+    p2, p50, p98 = np.percentile(vals, [2, 50, 98], overwrite_input=True)  # reorders vals: keep last
+    stats.update({"p2": float(p2), "median": float(p50), "p98": float(p98)})
     return stats, int(vals.size), total
 
 

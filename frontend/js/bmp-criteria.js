@@ -12,11 +12,11 @@ window.PLACE_CRITERIA = (function () {
   "use strict";
 
   // Step 1 existing-condition thresholds [DOC] = [S1]. The buffer maximum is a processing limit of
-  // this prototype (backend/step1.py MAX_BUFFER_FT), not a documented value.
+  // this prototype (backend/config.py MAX_BUFFER_FT), not a documented value; step1.js replaces it with the server's value.
   var STEP1 = [
-    { key: "RIPARIAN_BUFFER_FT", label: "Riparian buffer", short: "Riparian buffer", unit: "ft", def: 100, max: 5280, maxReason: "processing limit",
+    { key: "RIPARIAN_BUFFER_FT", label: "Riparian buffer", short: "Riparian buffer", unit: "ft", def: 100, max: 500, maxReason: "processing limit",
       help: "Distance around NAIP open water, wetlands and FEMA Zone A." },
-    { key: "DRAINAGE_BUFFER_FT", label: "Drainage buffer", short: "Drainage buffer", unit: "ft", def: 100, max: 5280, maxReason: "processing limit",
+    { key: "DRAINAGE_BUFFER_FT", label: "Drainage buffer", short: "Drainage buffer", unit: "ft", def: 100, max: 500, maxReason: "processing limit",
       help: "Distance around natural drainage lines." },
     { key: "TREE_CANOPY_THRESHOLD_PCT", label: "Tree canopy threshold", short: "Tree canopy", unit: "%", def: 50, max: 100, op: ">",
       help: "Tree/forest where canopy cover is greater than this value." },

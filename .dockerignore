@@ -1,0 +1,9 @@
+# Allow-list: nothing else enters the image.
+*
+!backend
+!frontend
+!requirements.lock
+**/__pycache__
+**/*.pyc
+**/*.bak*
+**/.DS_Store

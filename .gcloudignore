@@ -1,0 +1,11 @@
+# Allow-list for "gcloud builds submit" (gitignore syntax).
+/*
+!/backend/
+!/frontend/
+!/requirements.lock
+!/Dockerfile
+!/.dockerignore
+__pycache__/
+*.pyc
+*.bak*
+.DS_Store

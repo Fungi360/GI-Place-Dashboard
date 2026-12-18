@@ -1,0 +1,6 @@
+# Builds the app image in Cloud Build; it does not deploy. See README, Hosting.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --build-arg, "INPUTS_IMAGE=${_INPUTS_IMAGE}", -t, "${_IMAGE}", .]
+images: ["${_IMAGE}"]
+timeout: 1800s

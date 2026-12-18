@@ -41,6 +41,7 @@ Open <http://127.0.0.1:8001>. Stop the server with `Ctrl+C`.
 | `GI_PLACE_PORT` | `8001` | Port |
 | `GI_PLACE_BOUNDARY_SIMPLIFY_FT` | `5` | Simplification of the boundary outline for display, in feet |
 | `GI_PLACE_RESULTS_DIR` | `<prototype>/results` | Where each run is saved: `step1/<run id>/` (six GeoTIFFs + `summary.json`) and `step2/<run id>/` (one feasibility GeoTIFF + `summary.json`). Empty string disables saving. Git-ignored. |
+| `GI_PLACE_MAX_BUFFER_FT` | `500` | Largest riparian or drainage buffer accepted, in feet |
 | `GI_PLACE_REFERENCE_DIR` | `data/reference`, else `../Step2_reference_verification_20261117` | Notebook reference outputs (tests only; tests that need them are skipped if absent) |
 
 Example: `GI_PLACE_PORT=8002 ./start.sh`
@@ -65,10 +66,13 @@ backend/    Starlette app: JSON API + static file server
   step1.py    Step 1 existing conditions for one selection (functions extracted from the notebook)
   step2.py    Step 2 feasibility for one selection and BMP (all 16 combinations; rules from the notebook)
   config.py   environment-based settings
+  inputs.py   which input files the app needs (health check, scripts/stage_inputs.py)
 frontend/   plain HTML/CSS/JS (js/step1.js and js/step2.js: run panels and result overlays;
             js/map-legend.js: on-map legend of the result layers shown)
   vendor/leaflet/   Leaflet 1.9.4, bundled locally (SRI hashes verified)
-start.sh    launcher
+start.sh    local launcher (not used in the container)
+scripts/    stage_inputs.py: collects the inputs for the data image
+Dockerfile, Dockerfile.data, cloudbuild.yaml, requirements.lock   container build (see Hosting)
 results/    saved Step 1 runs (created on first run; not versioned)
 reference/  project reference material (not used at runtime)
 ```
@@ -142,7 +146,7 @@ Reference: `GI_Dashboard/Step1_Existing_Condition_Characterization.ipynb`. Its c
 | Tree canopy threshold | 50 % | tree/forest where canopy **>** threshold |
 | Steep slope threshold | 25 % | steep where slope **>** threshold |
 
-Groundwater recharge = soil group exactly A or B, minus impervious land cover. Residual pervious = known non-impervious land cover (codes 2–4) not in any other layer. Buffers are limited to 5,280 ft and selections to about 10 × 10 miles (processing limits of this prototype, not documented values). A typical 1–2 square-mile selection takes 2–3 s; ~90 square miles about 30 s.
+Groundwater recharge = soil group exactly A or B, minus impervious land cover. Residual pervious = known non-impervious land cover (codes 2–4) not in any other layer. Buffers are limited to 500 ft (`GI_PLACE_MAX_BUFFER_FT`; 5,280 ft until December 18, 2026, lowered because of memory, see *Hosting*) and selections to about 10 × 10 miles (processing limits of this prototype, not documented values). A typical 1–2 square-mile selection takes 2–3 s; ~90 square miles about 30 s.
 
 **Grid and data reads.** All inputs are EPSG:2882. The analysis grid is the DEM grid itself (16.404 ft = 5 m cells, same origin), so cells line up exactly with the notebook's output GeoTIFFs. Only a window around the selection is read: rasters are extended by the riparian buffer (water outside the selection buffers into it); vectors are read with a bounding box extended by each buffer (5 × for mitred drainage joins). Land cover, canopy and slope are sampled by nearest neighbour as in the notebook. Results are clipped to the selection at the end. Acreage counts whole 5 m cells.
 
@@ -218,8 +222,34 @@ Operators are the notebook's: strict `>`/`<` for distance and slope, inclusive `
 - **Isolation, not authentication.** There are no accounts; anyone with the link can use the dashboard. A session id is a bearer identifier: whoever knows it could cancel or supersede that session's runs, so it is never logged or returned in responses.
 - **Ownership.** A new run supersedes only the same session's previous run of the same step. Cancel stops only the run whose token it names, in the requesting session; a late cancel cannot stop a newer run. Step 2 accepts only a Step 1 run issued to the same session (409 otherwise, e.g. after a server restart: run existing conditions again). Results are cached by selection and settings and shared, since identical inputs give identical results.
 - **Mandatory on the API.** The four run/cancel endpoints reject a missing or malformed session id or run token (400). Direct Python calls (tests) use an internal session name that is not a valid UUID, so it cannot be used over HTTP.
-- **Limits bound concurrency, not measured memory.** One Step 1/Step 2 calculation at a time (`GI_PLACE_MAX_RUNS`, default 1) with up to 4 queued (`GI_PLACE_MAX_QUEUED`); two layer overlays at a time (`GI_PLACE_MAX_OVERLAYS`) with up to 6 queued (`GI_PLACE_MAX_OVERLAYS_QUEUED`). Beyond that the server answers 503 ("busy; try again"). The slot is taken before large arrays are allocated; Step 2's internal Step 1 work runs inside Step 2's slot and never takes another. Memory per calculation has not been measured yet.
+- **Limits bound concurrency, not measured memory.** One Step 1/Step 2 calculation at a time (`GI_PLACE_MAX_RUNS`, default 1) with up to 4 queued (`GI_PLACE_MAX_QUEUED`); two layer overlays at a time (`GI_PLACE_MAX_OVERLAYS`) with up to 6 queued (`GI_PLACE_MAX_OVERLAYS_QUEUED`). Beyond that the server answers 503 ("busy; try again"). The slot is taken before large arrays are allocated; Step 2's internal Step 1 work runs inside Step 2's slot and never takes another. For measured memory see *Hosting*.
 - **Cleanup.** Sessions without running or queued work expire after 2 hours (`GI_PLACE_SESSION_TTL_S`). At most 500 sessions are kept (`GI_PLACE_MAX_SESSIONS`): an idle one is dropped to make room, a busy one never; if none is idle, new sessions get 503. Everything is in memory and per process (single-process deployment).
+
+## Hosting (Cloud Run)
+
+Status: the container files are prepared. The image has not been built or deployed yet.
+
+**Two images.** The data image holds only the input files the app reads, tagged by date. The app image copies from it, so each app version is tied to one data version. Run from the repository root:
+
+```bash
+# 1. Collect the inputs (about 1.8 GB instead of the 47 GB folder; originals are only read)
+.venv/bin/python scripts/stage_inputs.py ~/gi-inputs --recompress
+
+# 2. Build locally with Docker ...
+docker build --platform linux/amd64 -t gi-inputs:DATE ~/gi-inputs
+docker build --platform linux/amd64 --build-arg INPUTS_IMAGE=gi-inputs:DATE -t gi-place .
+docker run --rm -p 8080:8080 --memory=4g gi-place
+
+# ... or in Cloud Build (REPO = REGION-docker.pkg.dev/PROJECT/REPOSITORY)
+gcloud builds submit ~/gi-inputs --tag REPO/gi-inputs:DATE
+gcloud builds submit . --config cloudbuild.yaml --substitutions _INPUTS_IMAGE=REPO/gi-inputs:DATE,_IMAGE=REPO/gi-place:TAG
+```
+
+- **NAIP imagery** (6 GB, one optional layer) is left out; the app lists it as unavailable. To offer it, mount a read-only Cloud Storage bucket that contains `NAIP_Training/LeeCounty_NAIP_2023.tif` at `/data/Inputs/GeoAI`.
+- **Service settings:** 2 vCPU, 8 GiB, request timeout 900 s, minimum instances 0, **maximum instances 1** (sessions, queues and caches are in one process). Use `/api/health` as the startup probe: it returns 503 and the missing file names until all required inputs are present.
+- **Results are not saved** in the container (`GI_PLACE_RESULTS_DIR=""`): its disk uses the instance's memory and is lost on restart, and the app runs as a non-root user without write access to `/app`.
+- **Memory** (peak, measured on macOS, not yet in the container): five of the largest Step 1 runs in a row at 500 ft buffers, the last one alongside four whole-area raster overlays: 2.6 GiB. The previous limits reached 4.7 GiB (one run at 5,280 ft buffers). Keep 8 GiB until this is confirmed in the Linux container; 4 GiB may then be enough. If `GI_PLACE_MAX_BUFFER_FT` is raised to 1,000, allow at least 8 GiB.
+- **Before the first deployment:** run the test suite in the Linux image (the geometry libraries there are different builds), and repeat the memory measurements with `--memory`.
 
 ## Input datasets (updated December 18, 2026)
 
