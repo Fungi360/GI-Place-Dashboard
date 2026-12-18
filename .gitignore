@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local environment and GIS data (never versioned)
+.venv/
+/data/
+
+# Reference material (large binaries; kept locally, not versioned)
+reference/
+results/

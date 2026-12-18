@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GI PLACE · Lee County</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Input controls">
+      <header class="brand">
+        <h1>GI PLACE</h1>
+        <p>Green infrastructure planning · Lee County, Florida</p>
+      </header>
+
+      <div class="sel-summary empty" id="sel-summary" aria-live="polite">
+        <span class="sel-label">Selected area</span>
+        <span class="sel-value" id="sel-summary-text">None yet</span>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Sidebar sections">
+        <button type="button" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="true">Site</button>
+        <button type="button" role="tab" id="tab-layers" aria-controls="panel-layers" aria-selected="false" tabindex="-1">Layers</button>
+        <button type="button" role="tab" id="tab-bmp" aria-controls="panel-bmp" aria-selected="false" tabindex="-1">BMP settings</button>
+      </div>
+
+      <div class="panels">
+        <div role="tabpanel" id="panel-site" aria-labelledby="tab-site">
+        <section class="card" aria-labelledby="study-heading">
+          <h2 id="study-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+            Study area
+          </h2>
+          <dl class="facts">
+            <div><dt>Boundary</dt><dd>Project / study boundary</dd></div>
+            <div><dt>Area</dt><dd id="fact-area">Loading…</dd></div>
+          </dl>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-boundary" checked disabled autocomplete="off">
+            <span>Show study boundary</span>
+          </label>
+          <details class="details">
+            <summary>Details</summary>
+            <dl class="facts">
+              <div><dt>Coverage</dt><dd>Part of Lee County, not the whole county</dd></div>
+              <div><dt>Source file</dt><dd id="fact-source">—</dd></div>
+              <div><dt>Source CRS</dt><dd id="fact-crs">—</dd></div>
+              <div><dt>Area method</dt><dd id="fact-method">—</dd></div>
+            </dl>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="selection-heading">
+          <h2 id="selection-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v2H5v4H3V3zm12 0h6v6h-2V5h-4V3zM3 15h2v4h4v2H3v-6zm16 0h2v6h-6v-2h4v-4z"/></svg>
+            Area selection
+          </h2>
+          <div class="button-row">
+            <button type="button" id="btn-draw" class="btn primary" disabled>Draw rectangle</button>
+            <button type="button" id="btn-replace" class="btn" disabled>Replace rectangle</button>
+            <button type="button" id="btn-clear" class="btn" disabled>Clear</button>
+          </div>
+          <p id="draw-hint" class="hint">Draw a rectangle on the map to measure its area.</p>
+
+          <dl class="facts results" aria-live="polite">
+            <div><dt>Full selected area</dt><dd id="res-full">—</dd></div>
+            <div><dt>Inside study boundary</dt><dd id="res-inside">—</dd></div>
+          </dl>
+          <div id="res-progress" class="inline-status" hidden>
+            <span class="spinner" aria-hidden="true"></span><span>Calculating area…</span>
+          </div>
+          <p id="res-message" class="message" hidden></p>
+          <div id="res-error" class="inline-error" role="alert" hidden>
+            <span id="res-error-text"></span>
+            <button type="button" id="res-retry" class="btn small">Retry</button>
+          </div>
+        </section>
+        </div>
+
+        <div role="tabpanel" id="panel-layers" aria-labelledby="tab-layers" hidden>
+        <section class="card" aria-labelledby="basemap-heading">
+          <h2 id="basemap-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zm-7.6 8.8L2 13l10 5 10-5-2.4-1.2L12 15.6 4.4 11.8zm0 5L2 18l10 5 10-5-2.4-1.2L12 20.6 4.4 16.8z"/></svg>
+            Basemap
+          </h2>
+          <div class="segmented" role="radiogroup" aria-label="Basemap">
+            <label><input type="radio" name="basemap" value="street" checked autocomplete="off"><span>Street</span></label>
+            <label><input type="radio" name="basemap" value="satellite" autocomplete="off"><span>Satellite</span></label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="layers-heading">
+          <h2 id="layers-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+            GIS layers
+          </h2>
+          <p id="layers-hint" class="hint">Draw a rectangle first to show input data.</p>
+          <p class="layer-order-note">Higher in the list draws on top; the boundary and selection stay above all layers.</p>
+          <div id="layer-list" class="layer-list"><p class="hint">Loading layer list…</p></div>
+          <p id="layers-missing" class="note" hidden></p>
+        </section>
+        </div>
+
+        <div role="tabpanel" id="panel-bmp" aria-labelledby="tab-bmp" hidden>
+          <div id="bmp-config"><p class="hint">Loading configuration…</p></div>
+          <p id="cfg-flash" class="flash" role="status" hidden></p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map" role="region" aria-label="Interactive map"></div>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="status-text">Loading project boundary…</span>
+      </div>
+      <div id="draw-banner" class="status" role="status" hidden>
+        Drag on the map to draw a rectangle. Press <kbd>Esc</kbd> to cancel.
+      </div>
+      <div id="error" class="error" role="alert" hidden>
+        <strong>Could not load the project boundary.</strong>
+        <span id="error-text"></span>
+        <button type="button" id="retry">Retry</button>
+      </div>
+      <div id="tile-warning" class="tile-warning" role="status" hidden>
+        Basemap tiles are not loading. Check your internet connection or try the other basemap.
+      </div>
+    </main>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/map-legend.js"></script>
+  <script src="js/bmp-criteria.js"></script>
+  <script src="js/step1.js"></script>
+  <script src="js/step2.js"></script>
+  <script src="js/bmp-config.js"></script>
+  <script src="js/tabs.js"></script>
+</body>
+</html>

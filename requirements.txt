@@ -1,0 +1,12 @@
+# Exact versions the test suite was run with (Python 3.11).
+starlette==1.8.0
+uvicorn==0.54.0
+geopandas==1.2.0
+numpy==2.4.6
+pyogrio==0.13.0
+pyproj==3.7.2
+rasterio==1.4.4
+scipy==1.17.1
+shapely==2.2.0
+matplotlib==3.11.2
+pillow==12.3.0
